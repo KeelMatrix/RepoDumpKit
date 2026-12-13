@@ -7,7 +7,10 @@ internal static class Program
     public static async Task Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
-        Console.InputEncoding = Encoding.UTF8;
+        // UTF-16 lets .NET read directly from the Windows Unicode console.
+        Console.InputEncoding = OperatingSystem.IsWindows() && !Console.IsInputRedirected
+            ? Encoding.Unicode
+            : Encoding.UTF8;
 
         string solutionPath = SolutionPathService.GetSolutionPath(args);
 
@@ -76,6 +79,16 @@ internal static class Program
             Console.WriteLine($"Dump file size:   {FormattingUtility.FormatByteSize(outputFileSizeBytes)}");
             Console.WriteLine($"Files written:    {writeStats.FilesWritten}");
             Console.WriteLine($"Read errors:      {writeStats.ReadErrors}");
+            Console.WriteLine("Longest included files (up to 5):");
+            if (writeStats.LongestFiles.Count == 0)
+            {
+                Console.WriteLine("  (none)");
+            }
+
+            foreach (DumpedFileLineCount file in writeStats.LongestFiles)
+            {
+                Console.WriteLine($"  {file.RelativePath} ({file.LineCount} lines)");
+            }
         }
         catch (Exception ex)
         {

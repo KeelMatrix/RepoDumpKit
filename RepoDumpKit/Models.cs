@@ -10,7 +10,9 @@ internal sealed record GitIgnoredResult(HashSet<string> IgnoredPaths, int? ExitC
 
 internal sealed record FileMetadata(string SizeBytesText, string LastWriteUtcText);
 
-internal sealed record DumpWriteStats(int FilesWritten, int ReadErrors);
+internal sealed record DumpedFileLineCount(string RelativePath, int LineCount);
+
+internal sealed record DumpWriteStats(int FilesWritten, int ReadErrors, IReadOnlyList<DumpedFileLineCount> LongestFiles);
 
 internal sealed record TreeEntry(
     string FullPath,
@@ -86,18 +88,20 @@ internal sealed record FileContentReadResult(
     bool Success,
     string Content,
     string EncodingName,
-    string LineCountText,
+    int? LineCount,
     string Sha256Text,
     string ErrorMessage)
 {
+    public string LineCountText => LineCount?.ToString() ?? "N/A";
+
     public static FileContentReadResult Ok(string content, string encodingName, int lineCount, string sha256)
     {
-        return new FileContentReadResult(true, content, encodingName, lineCount.ToString(), sha256, string.Empty);
+        return new FileContentReadResult(true, content, encodingName, lineCount, sha256, string.Empty);
     }
 
     public static FileContentReadResult Error(string errorMessage)
     {
-        return new FileContentReadResult(false, string.Empty, "N/A", "N/A", "N/A", errorMessage);
+        return new FileContentReadResult(false, string.Empty, "N/A", null, "N/A", errorMessage);
     }
 }
 

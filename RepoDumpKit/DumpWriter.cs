@@ -13,6 +13,7 @@ internal static class DumpWriter
     {
         int filesWritten = 0;
         int readErrors = 0;
+        var dumpedFiles = new List<DumpedFileLineCount>();
         CompactPathListResult compactIgnoredPaths = IgnoredPathListBuilder.BuildCompactIgnoredPathList(ignoredResult.IgnoredPaths);
 
         await WriteMainHeader(writer, solutionPath, solutionName, ignoredResult, trackedGitIgnoreFiles, treeResult, compactIgnoredPaths, scanResult);
@@ -26,9 +27,13 @@ internal static class DumpWriter
         {
             filesWritten++;
 
-            bool success = await WriteFileBlock(writer, file, filesWritten);
+            int? lineCount = await WriteFileBlock(writer, file, filesWritten);
 
-            if (!success)
+            if (lineCount is int count)
+            {
+                dumpedFiles.Add(new DumpedFileLineCount(file.RelativePath, count));
+            }
+            else
             {
                 readErrors++;
             }
@@ -42,7 +47,13 @@ internal static class DumpWriter
         await WriteSectionEnd(writer, "DUMPED FILE CONTENTS");
         await writer.WriteLineAsync("========== DUMP END ==========");
 
-        return new DumpWriteStats(filesWritten, readErrors);
+        DumpedFileLineCount[] longestFiles = dumpedFiles
+            .OrderByDescending(file => file.LineCount)
+            .ThenBy(file => file.RelativePath, AppSettings.PathComparer)
+            .Take(5)
+            .ToArray();
+
+        return new DumpWriteStats(filesWritten, readErrors, longestFiles);
     }
 
     private static async Task WriteMainHeader(
@@ -236,7 +247,7 @@ internal static class DumpWriter
         await WriteSectionEnd(writer, "INCLUDED FILE MANIFEST");
     }
 
-    private static async Task<bool> WriteFileBlock(StreamWriter writer, FileEntry file, int index)
+    private static async Task<int?> WriteFileBlock(StreamWriter writer, FileEntry file, int index)
     {
         await writer.WriteLineAsync($"========== FILE START: {file.RelativePath} ==========");
         await writer.WriteLineAsync($"FILE_INDEX: {index:D5}");
@@ -268,7 +279,7 @@ internal static class DumpWriter
         await writer.WriteLineAsync($"========== FILE END: {file.RelativePath} ==========");
         await writer.WriteLineAsync();
 
-        return readResult.Success;
+        return readResult.LineCount;
     }
 
     private static async Task WriteNumberedContent(StreamWriter writer, string content)

@@ -8,7 +8,7 @@ internal static class SolutionPathService
 
         if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
         {
-            string argumentPath = args[0].Trim();
+            string argumentPath = NormalizeEnteredPath(args[0]);
 
             if (!Directory.Exists(argumentPath))
             {
@@ -48,7 +48,7 @@ internal static class SolutionPathService
                 }
                 else
                 {
-                    selectedPath = typed;
+                    selectedPath = NormalizeEnteredPath(typed);
                 }
 
                 if (Directory.Exists(selectedPath))
@@ -64,7 +64,7 @@ internal static class SolutionPathService
         while (true)
         {
             Console.WriteLine("Enter the full path to the solution or repository folder:");
-            string candidate = (Console.ReadLine() ?? string.Empty).Trim();
+            string candidate = NormalizeEnteredPath(Console.ReadLine() ?? string.Empty);
 
             if (!string.IsNullOrWhiteSpace(candidate) && Directory.Exists(candidate))
             {
@@ -74,6 +74,12 @@ internal static class SolutionPathService
 
             Console.WriteLine("Invalid path or path does not exist. Please try again.");
         }
+    }
+
+    private static string NormalizeEnteredPath(string input)
+    {
+        string path = input.Trim();
+        return path.Length >= 2 && path[0] == '"' && path[^1] == '"' ? path[1..^1] : path;
     }
 
     private static IReadOnlyList<string> ReadSavedPaths(string configFilePath)

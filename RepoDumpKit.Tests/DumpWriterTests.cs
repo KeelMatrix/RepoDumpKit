@@ -49,8 +49,38 @@ public sealed class DumpWriterTests
 
         Assert.Equal(1, stats.FilesWritten);
         Assert.Equal(1, stats.ReadErrors);
+        Assert.Empty(stats.LongestFiles);
         Assert.Contains("READ_STATUS: ERROR", output);
         Assert.Contains("[REPODUMPKIT_READ_ERROR]", output);
+    }
+
+    [Fact]
+    public async Task WriteDump_ReturnsOnlyFiveLongestSuccessfullyDumpedFiles()
+    {
+        using var temp = new TestDirectory();
+        temp.CreateFile("one.txt", "1");
+        temp.CreateFile("two.txt", "1\r2\r");
+        temp.CreateFile("three.txt", "1\n2\n3\n");
+        temp.CreateFile("four.txt", "1\r\n2\r\n3\r\n4");
+        temp.CreateFile("src/файл.txt", "1\n2\n3\n4\n5");
+        temp.CreateFile("five.txt", "1\n2\n3\n4\n5\n");
+        temp.CreateFile("ignored.txt", new string('\n', 20));
+        var ignoredPaths = new HashSet<string>(AppSettings.PathComparer) { "ignored.txt" };
+        ScanResult scanResult = RepositoryScanner.ScanRepository(temp.RootPath, ignoredPaths, []);
+        var ignoredResult = new GitIgnoredResult(ignoredPaths, 0, string.Empty);
+        var treeResult = new TreeBuildResult("Repo/\n", 1, 0, 0, 0, 0, 80, 16);
+        await using var writer = new StreamWriter(Stream.Null);
+
+        DumpWriteStats stats = await DumpWriter.WriteDump(writer, temp.RootPath, "Repo", ignoredResult, [], treeResult, scanResult);
+
+        Assert.Equal(new DumpedFileLineCount[]
+        {
+            new("five.txt", 5),
+            new("src/файл.txt", 5),
+            new("four.txt", 4),
+            new("three.txt", 3),
+            new("two.txt", 2)
+        }, stats.LongestFiles);
     }
 
     [Fact]

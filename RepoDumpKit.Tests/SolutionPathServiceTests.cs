@@ -73,7 +73,7 @@ public sealed class SolutionPathServiceTests : IDisposable
         DeleteConfigFile();
         using var temp = new TestDirectory();
         string first = temp.CreateDirectory("first");
-        string second = temp.CreateDirectory("second");
+        string second = temp.CreateDirectory("Второй проект");
         File.WriteAllLines(ConfigFilePath, [first, second]);
         Console.SetIn(new StringReader("2" + Environment.NewLine));
         using var output = new StringWriter();
@@ -93,9 +93,9 @@ public sealed class SolutionPathServiceTests : IDisposable
         DeleteConfigFile();
         using var temp = new TestDirectory();
         string first = temp.CreateDirectory("first");
-        string pasted = temp.CreateDirectory("pasted");
+        string pasted = temp.CreateDirectory("Новый проект");
         File.WriteAllLines(ConfigFilePath, [first]);
-        Console.SetIn(new StringReader(pasted + Environment.NewLine));
+        Console.SetIn(new StringReader($"\"{pasted}\"{Environment.NewLine}"));
         using var output = new StringWriter();
         Console.SetOut(output);
 
