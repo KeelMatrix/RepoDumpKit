@@ -12,11 +12,12 @@ internal static class Program
             ? Encoding.Unicode
             : Encoding.UTF8;
 
+        ConsoleDisplay.WriteBanner();
         string solutionPath = SolutionPathService.GetSolutionPath(args);
 
         if (string.IsNullOrWhiteSpace(solutionPath) || !Directory.Exists(solutionPath))
         {
-            Console.WriteLine("Invalid solution path provided or path does not exist. Exiting.");
+            ConsoleDisplay.WriteStatus("Error", "Invalid solution path provided or path does not exist. Exiting.", ConsoleColor.Red);
             return;
         }
 
@@ -28,32 +29,36 @@ internal static class Program
         string outputFileName = Path.Combine(desktopPath, $"{solutionName}-{timestamp}.txt");
 
         Console.WriteLine();
-        Console.WriteLine($"Repository root: {solutionPath}");
-        Console.WriteLine($"Output file:     {outputFileName}");
+        ConsoleDisplay.WriteHeading("Repository");
+        ConsoleDisplay.WriteDetails(("Repository root", solutionPath), ("Output file", outputFileName));
         Console.WriteLine();
 
+        ConsoleDisplay.WriteHeading("Scan");
         GitIgnoredResult ignoredResult = await GitRepositoryService.GetIgnoredFilesFromGit(solutionPath);
         HashSet<string> trackedGitIgnoreFiles = await GitRepositoryService.GetTrackedGitIgnoreFiles(solutionPath);
 
-        Console.WriteLine("Building compact tree /f-style directory overview.");
+        ConsoleDisplay.WriteStatus("Tree", "Building compact directory overview.");
         TreeBuildResult treeResult = DirectoryTreeBuilder.BuildCompactDirectoryTreeOutput(
             solutionPath,
             ignoredResult.IgnoredPaths,
             trackedGitIgnoreFiles);
 
-        Console.WriteLine("Scanning repository files.");
+        ConsoleDisplay.WriteStatus("Files", "Scanning repository files.");
         ScanResult scanResult = RepositoryScanner.ScanRepository(
             solutionPath,
             ignoredResult.IgnoredPaths,
             trackedGitIgnoreFiles);
 
-        Console.WriteLine($"Included text files:          {scanResult.IncludedFiles.Count}");
-        Console.WriteLine($"Included tracked .gitignore:  {scanResult.IncludedFiles.Count(x => PathUtility.IsGitIgnorePath(x.RelativePath))}");
-        Console.WriteLine($"Git ignored paths reported:   {ignoredResult.IgnoredPaths.Count}");
-        Console.WriteLine($"Other scanner exclusions:     {scanResult.SkippedItems.Count}");
-        Console.WriteLine($"Tree entries written:         {treeResult.WrittenEntries}");
-        Console.WriteLine($"Tree entries compacted:       {treeResult.OmittedEntries}");
         Console.WriteLine();
+        ConsoleDisplay.WriteDetails(
+            ("Included text files", scanResult.IncludedFiles.Count),
+            ("Included tracked .gitignore", scanResult.IncludedFiles.Count(x => PathUtility.IsGitIgnorePath(x.RelativePath))),
+            ("Git ignored paths reported", ignoredResult.IgnoredPaths.Count),
+            ("Other scanner exclusions", scanResult.SkippedItems.Count),
+            ("Tree entries written", treeResult.WrittenEntries),
+            ("Tree entries compacted", treeResult.OmittedEntries));
+        Console.WriteLine();
+        ConsoleDisplay.WriteHeading("Writing dump");
 
         try
         {
@@ -73,31 +78,16 @@ internal static class Program
 
             long outputFileSizeBytes = new FileInfo(outputFileName).Length;
 
-            Console.WriteLine();
-            Console.WriteLine("Dump created successfully.");
-            Console.WriteLine($"Path:             {outputFileName}");
-            Console.WriteLine($"Dump file size:   {FormattingUtility.FormatByteSize(outputFileSizeBytes)}");
-            Console.WriteLine($"Files written:    {writeStats.FilesWritten}");
-            Console.WriteLine($"Read errors:      {writeStats.ReadErrors}");
-            Console.WriteLine("Longest included files (up to 5):");
-            if (writeStats.LongestFiles.Count == 0)
-            {
-                Console.WriteLine("  (none)");
-            }
-
-            foreach (DumpedFileLineCount file in writeStats.LongestFiles)
-            {
-                Console.WriteLine($"  {file.RelativePath} ({file.LineCount} lines)");
-            }
+            ConsoleDisplay.WriteDumpSummary(outputFileName, outputFileSizeBytes, writeStats);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Processing failed: {ex.GetType().Name}: {ex.Message}");
+            ConsoleDisplay.WriteStatus("Error", $"Processing failed: {ex.GetType().Name}: {ex.Message}", ConsoleColor.Red);
             Console.WriteLine(ex.StackTrace);
+            Console.WriteLine();
         }
 
-        Console.WriteLine();
-        Console.WriteLine("Program finished. Press any key to exit.");
+        ConsoleDisplay.WriteLine("  Program finished. Press any key to exit.", ConsoleColor.Cyan);
         Console.ReadKey();
     }
 }

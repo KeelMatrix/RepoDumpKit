@@ -40,7 +40,7 @@ internal static class DumpWriter
 
             if (filesWritten % 100 == 0)
             {
-                Console.WriteLine($"Written {filesWritten}/{scanResult.IncludedFiles.Count} files.");
+                ConsoleDisplay.WriteStatus("Progress", $"Written {filesWritten}/{scanResult.IncludedFiles.Count} files.");
             }
         }
 

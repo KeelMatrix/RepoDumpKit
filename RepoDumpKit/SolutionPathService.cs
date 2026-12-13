@@ -12,7 +12,7 @@ internal static class SolutionPathService
 
             if (!Directory.Exists(argumentPath))
             {
-                Console.WriteLine($"Command-line path is invalid: {argumentPath}");
+                ConsoleDisplay.WriteStatus("Error", $"Command-line path is invalid: {argumentPath}", ConsoleColor.Red);
                 return string.Empty;
             }
 
@@ -24,14 +24,15 @@ internal static class SolutionPathService
 
         if (savedPaths.Count > 0)
         {
-            Console.WriteLine("Recent paths:");
+            ConsoleDisplay.WriteHeading("Recent paths:");
 
             for (int index = 0; index < savedPaths.Count; index++)
             {
-                Console.WriteLine($"{index + 1}. {savedPaths[index]}");
+                ConsoleDisplay.Write($"  {index + 1,2}. ", ConsoleColor.Cyan);
+                Console.WriteLine(savedPaths[index]);
             }
 
-            Console.Write("Choose a number, press Enter for 1, or paste a new path: ");
+            ConsoleDisplay.Write("  Choose a number, press Enter for 1, or paste a new path: ", ConsoleColor.Cyan);
 
             while (true)
             {
@@ -57,13 +58,13 @@ internal static class SolutionPathService
                     return selectedPath;
                 }
 
-                Console.Write("Invalid path. Choose a listed number or enter a valid full path: ");
+                ConsoleDisplay.Write("  Invalid path. Choose a listed number or enter a valid full path: ", ConsoleColor.Yellow);
             }
         }
 
         while (true)
         {
-            Console.WriteLine("Enter the full path to the solution or repository folder:");
+            ConsoleDisplay.WriteLine("  Enter the full path to the solution or repository folder:", ConsoleColor.Cyan);
             string candidate = NormalizeEnteredPath(Console.ReadLine() ?? string.Empty);
 
             if (!string.IsNullOrWhiteSpace(candidate) && Directory.Exists(candidate))
@@ -72,7 +73,7 @@ internal static class SolutionPathService
                 return candidate;
             }
 
-            Console.WriteLine("Invalid path or path does not exist. Please try again.");
+            ConsoleDisplay.WriteStatus("Warning", "Invalid path or path does not exist. Please try again.", ConsoleColor.Yellow);
         }
     }
 
@@ -115,7 +116,7 @@ internal static class SolutionPathService
                 }
                 else
                 {
-                    Console.WriteLine($"Stored path '{path}' not found or is invalid.");
+                    ConsoleDisplay.WriteStatus("Warning", $"Stored path '{path}' not found or is invalid.", ConsoleColor.Yellow);
                 }
             }
 
@@ -123,7 +124,7 @@ internal static class SolutionPathService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error reading config file: {ex.GetType().Name}: {ex.Message}");
+            ConsoleDisplay.WriteStatus("Warning", $"Error reading config file: {ex.GetType().Name}: {ex.Message}", ConsoleColor.Yellow);
             return [];
         }
     }
@@ -158,11 +159,11 @@ internal static class SolutionPathService
                 .ToList();
 
             File.WriteAllLines(configFilePath, savedPaths);
-            Console.WriteLine($"Path saved to {configFilePath}");
+            ConsoleDisplay.WriteStatus("History", $"Path saved to {configFilePath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error saving path to config file: {ex.GetType().Name}: {ex.Message}");
+            ConsoleDisplay.WriteStatus("Warning", $"Error saving path to config file: {ex.GetType().Name}: {ex.Message}", ConsoleColor.Yellow);
         }
     }
 }

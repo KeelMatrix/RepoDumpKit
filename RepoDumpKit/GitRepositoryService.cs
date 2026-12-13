@@ -22,7 +22,7 @@ internal static class GitRepositoryService
             StandardErrorEncoding = Encoding.UTF8
         };
 
-        Console.WriteLine($"Running 'git {processStartInfo.Arguments}' in '{solutionPath}'...");
+        ConsoleDisplay.WriteStatus("Git", "Checking ignored paths.");
 
         ProcessCapture result = await ProcessRunner.RunProcess(processStartInfo);
 
@@ -41,18 +41,18 @@ internal static class GitRepositoryService
 
         if (successfulEnough)
         {
-            Console.WriteLine($"Found {ignoredItems.Count} ignored items via git.");
+            ConsoleDisplay.WriteStatus("Git", $"Found {ignoredItems.Count} ignored paths.");
         }
         else
         {
-            Console.WriteLine($"Git command exited with error code {FormattingUtility.FormatExitCode(result.ExitCode)}.");
+            ConsoleDisplay.WriteStatus("Warning", $"Git command exited with error code {FormattingUtility.FormatExitCode(result.ExitCode)}.", ConsoleColor.Yellow);
 
             if (!string.IsNullOrWhiteSpace(result.ErrorOutput))
             {
-                Console.WriteLine($"Git error output: {result.ErrorOutput.Trim()}");
+                ConsoleDisplay.WriteStatus("Git", $"Error output: {result.ErrorOutput.Trim()}", ConsoleColor.Yellow);
             }
 
-            Console.WriteLine("Warning: ignored files could not be determined reliably.");
+            ConsoleDisplay.WriteStatus("Warning", "Ignored files could not be determined reliably.", ConsoleColor.Yellow);
         }
 
         return new GitIgnoredResult(ignoredItems, result.ExitCode, result.ErrorOutput);
@@ -79,7 +79,7 @@ internal static class GitRepositoryService
 
         if (result.ExitCode != 0)
         {
-            Console.WriteLine("Warning: tracked .gitignore files could not be determined. Non-ignored .gitignore files will still be included.");
+            ConsoleDisplay.WriteStatus("Warning", "Tracked .gitignore files could not be determined. Non-ignored .gitignore files will still be included.", ConsoleColor.Yellow);
             return trackedGitIgnoreFiles;
         }
 
@@ -93,7 +93,7 @@ internal static class GitRepositoryService
             }
         }
 
-        Console.WriteLine($"Tracked .gitignore files found: {trackedGitIgnoreFiles.Count}");
+        ConsoleDisplay.WriteStatus("Git", $"Found {trackedGitIgnoreFiles.Count} tracked .gitignore files.");
         return trackedGitIgnoreFiles;
     }
 }
